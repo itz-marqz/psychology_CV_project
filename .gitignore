@@ -2,7 +2,20 @@ __pycache__/
 *.pyc
 .DS_Store
 .env
+.venv/
 venv/
+node_modules/
 
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sql
+*.dump
+
+*.zip
+*.pdf
 *.doc
 *.docx
+*contract*
+*passport*
