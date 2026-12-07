@@ -38,7 +38,10 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 # НАЛАШТУВАННЯ — замініть значення-заглушки (або задайте змінні середовища)
 # ======================================================================
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")                    # токен від @BotFather
-ADMIN_ID = int(os.getenv("ADMIN_ID", "0"))                # Telegram ID, куди надходять заявки
+try:
+    ADMIN_ID = int(os.getenv("ADMIN_ID", "0"))            # Telegram ID, куди надходять заявки
+except ValueError:
+    ADMIN_ID = 0                                          # main() завершить роботу з поясненням
 INSTAGRAM_URL = os.getenv("INSTAGRAM_URL", "https://instagram.com/zhara_j")
 TELEGRAM_CONTACT = "https://t.me/fox_joy"
 FACEBOOK_URL = "https://www.facebook.com/profile.php?id=100001833233456"
@@ -245,16 +248,36 @@ def split_message(text: str, limit: int = 3800) -> list[str]:
     chunks: list[str] = []
     current = ""
     for block in text.split("\n\n"):
-        candidate = f"{current}\n\n{block}" if current else block
-        if len(candidate) <= limit:
-            current = candidate
-        else:
-            if current:
+        for piece in _fit_block(block, limit):
+            candidate = f"{current}\n\n{piece}" if current else piece
+            if len(candidate) <= limit:
+                current = candidate
+            else:
                 chunks.append(current)
-            current = block
+                current = piece
     if current:
         chunks.append(current)
     return chunks
+
+
+def _fit_block(block: str, limit: int) -> list[str]:
+    """Розбиває абзац, довший за ліміт, по рядках (а рядок — грубо, якщо він сам довгий)."""
+    if len(block) <= limit:
+        return [block]
+    pieces: list[str] = []
+    current = ""
+    for line in block.split("\n"):
+        parts = [line[i:i + limit] for i in range(0, len(line), limit)] or [""]
+        for part in parts:
+            candidate = f"{current}\n{part}" if current else part
+            if len(candidate) <= limit:
+                current = candidate
+            else:
+                pieces.append(current)
+                current = part
+    if current:
+        pieces.append(current)
+    return pieces
 
 
 def build_consent_messages() -> list[str]:
@@ -333,6 +356,7 @@ async def cmd_start(message: Message, state: FSMContext) -> None:
         if not _welcome_file_id and sent.photo:
             _welcome_file_id = sent.photo[-1].file_id
     except (FileNotFoundError, TelegramAPIError):
+        _welcome_file_id = None                           # скидаємо кеш, щоб наступний /start спробував знову
         logging.exception("Не вдалося надіслати вітальне фото — надсилаю лише текст")
         await message.answer(WELCOME_CAPTION, reply_markup=main_menu())
 
