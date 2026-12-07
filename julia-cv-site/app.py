@@ -5,7 +5,7 @@ from flask import Flask, abort, send_from_directory
 
 SITE_DIR = Path(__file__).resolve().parent
 app = Flask(__name__)
-PUBLIC_FILES = {"index.html", "contract.html", "contract.pdf"}
+PUBLIC_FILES = {"index.html"}
 
 
 @app.get("/")
