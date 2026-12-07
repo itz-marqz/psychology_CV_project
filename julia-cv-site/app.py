@@ -16,8 +16,10 @@ def index():
 @app.get("/<path:filename>")
 def site_file(filename: str):
     # Only public site files: never expose app.py, requirements.txt, etc.
-    if filename not in PUBLIC_FILES and not filename.startswith("images/"):
+    clean = os.path.normpath(filename).replace(os.sep, "/")  # resolves "images/../app.py"
+    if clean not in PUBLIC_FILES and not clean.startswith("images/"):
         abort(404)
+    filename = clean
     return send_from_directory(SITE_DIR, filename)  # blocks path traversal itself
 
 
